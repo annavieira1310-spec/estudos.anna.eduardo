@@ -61,33 +61,47 @@ function vPrep(){const P=S.prep,all=PREPS.map((x,i)=>({k:'d'+i,t:x[0],s:x[1],d:P
 function vCron(){const D=S.days,tp=D.reduce((a,d)=>a+d.tp.length,0),dn=D.reduce((a,d)=>a+d.tp.filter(t=>t.d).length,0),mn=D.reduce((a,d)=>a+d.min,0),gm=D.reduce((a,d)=>a+d.g*60,0),q=D.reduce((a,d)=>a+d.q,0),a=D.reduce((x,d)=>x+d.a,0),
  ws=[...new Set(D.map(d=>weekOf(d.d)))].sort((x,y)=>x-y);if(!ws.includes(UI.wk))UI.wk=ws[0]||1;
  const wd=D.filter(d=>weekOf(d.d)==UI.wk);
- return`<h1>Cronograma <span class="tag">${cu()}</span></h1><p class="mut">Início oficial em 09/12/2026. Use o editor controlado para reorganizar conteúdos cadastrados.</p>
+ return`<h1>Cronograma <span class="tag">${cu()}</span></h1><p class="mut">Início oficial em 09/12/2026. Este cronograma é somente para consulta.</p>
  <div class="bento"><div class="card wide"><span class="mut">Progresso dos tópicos</span><b>${pct(dn,tp)}%</b><div class="bar"><i style="width:${pct(dn,tp)}%"></i></div><span class="mut">${dn} de ${tp}</span></div>
  <div class="card"><span class="mut">Horas líquidas</span><b>${(mn/60).toFixed(1)}h</b><span class="mut">meta ${(gm/60).toFixed(0)}h</span></div>
  <div class="card"><span class="mut">Taxa de acerto</span><b>${pct(a,q)}%</b><span class="mut">${a}/${q} questões</span></div></div>
  <div class="weeks">${ws.map(w=>`<button class="b wk ${w==UI.wk?'on':''}" data-a="wk" data-v="${w}">Semana ${w}</button>`).join('')}</div>
- <div class="row" style="margin-bottom:10px"><button class="b p" data-a="cron-edit">Editar Cronograma</button><span class="mut">Somente conteúdos já cadastrados podem ser selecionados.</span></div>
  ${wd.map(dayCard).join('')||'<p class="mut">Sem dias nesta semana.</p>'}`}
 function dayCard(d){const dn=d.tp.filter(t=>t.d).length;
  return`<div class="card day ${d.d==TODAY?'today':''}"><div class="dh"><span class="tag">${fm(d.d)}</span><h3 style="flex:1;margin:0">${esc(d.m||'Sem matéria')}</h3><span class="tag">${dn}/${d.tp.length}</span></div>
- ${d.tp.map(t=>`<div class="tp ${t.d?'d':''}"><input type="checkbox" data-ch="tk" data-i="${d.id}" data-t="${t.id}" ${t.d?'checked':''}><span class="t">${esc(t.t)}</span></div>`).join('')||'<p class="mut">Nenhum conteúdo selecionado.</p>'}
- <div class="sr"><label>Meta <input class="in" type="number" step=".5" min="0" data-ch="dg" data-i="${d.id}" value="${d.g}">h</label><label>Líquidas <input class="in" type="number" min="0" data-ch="dmin" data-i="${d.id}" value="${d.min}">min</label><label>Questões <input class="in" type="number" min="0" data-ch="dq" data-i="${d.id}" value="${d.q}"></label><label>Acertos <input class="in" type="number" min="0" data-ch="da" data-i="${d.id}" value="${d.a}"></label><span class="tag ${d.q&&d.q<10?'bad':d.q>=10?'ok':''}">${d.q?pct(d.a,d.q)+'% de acerto':'sem questões'}</span></div></div>`}
+ ${d.tp.map(t=>`<div class="tp ${t.d?'d':''}"><span class="tag ${t.d?'ok':''}">${t.d?'Concluído':'Pendente'}</span><span class="t">${esc(t.t)}</span></div>`).join('')||'<p class="mut">Nenhum conteúdo selecionado.</p>'}
+ <div class="sr"><span>Meta: ${d.g}h</span><span>Líquidas: ${d.min} min</span><span>Questões: ${d.q}</span><span>Acertos: ${d.a}</span><span class="tag ${d.q&&d.q<10?'bad':d.q>=10?'ok':''}">${d.q?pct(d.a,d.q)+'% de acerto':'sem questões'}</span></div></div>`}
 function vMaterials(){
- const subjects=[...new Set(S.days.map(d=>d.m).filter(Boolean))];
- const cards=subjects.map(subject=>{
-  const query=encodeURIComponent(`${subject} concurso resumo estudo`);
-  const laws={
-   Constitucional:['Constituição Federal','https://www.planalto.gov.br/ccivil_03/constituicao/constituicao.htm'],
-   Administrativo:['Legislação administrativa','https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2017/lei/l13153.htm'],
-   Penal:['Código Penal','https://www.planalto.gov.br/ccivil_03/decreto-lei/del2848compilado.htm'],
-   'Leis especiais':['Legislação penal especial','https://www.planalto.gov.br/legislacao_tributaria/'],
-   'Processo Penal':['Código de Processo Penal','https://www.planalto.gov.br/ccivil_03/decreto-lei/del3689compilado.htm'],
-   Português:['Gramática e interpretação','https://brasilescola.uol.com.br/portugues']
-  };
-  const law=laws[Object.keys(laws).find(k=>subject.toLowerCase().includes(k.toLowerCase()))]||[`${subject}: resumo de apoio`,`https://www.google.com/search?q=${query}`];
-  return`<article class="card resource-card"><div class="resource-kind">PDF / resumo</div><h3>${esc(subject)}</h3><p class="mut">Material oficial ou de apoio relacionado aos conteúdos anexados no cronograma.</p><div class="resource-links"><a class="b" href="${law[1]}" target="_blank" rel="noopener">Abrir material</a><a class="b p" href="https://www.youtube.com/results?search_query=${query}" target="_blank" rel="noopener">Ver videoaulas</a></div></article>`;
+ const lessons=[];
+ S.days.forEach(d=>d.tp.forEach(t=>{
+  const clean=t.t.replace(/^Novo:\s*/,'').replace(/^Rev\.\s[^:]+:\s*/,'');
+  const duplicate=lessons.some(x=>x.title==clean);
+  if(!duplicate)lessons.push({title:clean,subject:d.m||'Estudos'});
+ }));
+ const cards=lessons.map(lesson=>{
+  const subject=lesson.subject;
+  const query=encodeURIComponent(`${lesson.title} concurso aula`);
+  const pdfQuery=encodeURIComponent(`${lesson.title} PDF apostila resumo lista exercícios concurso`);
+  const officialLink={
+   Constitucional:'https://www.planalto.gov.br/ccivil_03/constituicao/constituicao.htm',
+   Administrativo:'https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2017/lei/l13153.htm',
+   Penal:'https://www.planalto.gov.br/ccivil_03/decreto-lei/del2848compilado.htm',
+   'Leis especiais':'https://www.planalto.gov.br/ccivil_03/_ato2019-2022/2019/lei/l13869.htm',
+   'Processo Penal':'https://www.planalto.gov.br/ccivil_03/decreto-lei/del3689compilado.htm'
+  }[subject]||`https://www.google.com/search?q=${encodeURIComponent(lesson.title+' material PDF concurso')}&tbm=isch`;
+  return`<article class="card resource-card">
+   <div class="resource-kind">${esc(subject)}</div>
+   <h3>${esc(lesson.title)}</h3>
+   <p class="mut">Videoaula e materiais específicos para este conteúdo do cronograma.</p>
+   <div class="resource-links">
+    <a class="b p" href="https://www.youtube.com/results?search_query=${query}" target="_blank" rel="noopener">Abrir videoaula</a>
+    <a class="b" href="${officialLink}" target="_blank" rel="noopener">Abrir legislação / fonte</a>
+    <a class="b" href="https://www.google.com/search?q=${pdfQuery}" target="_blank" rel="noopener">Buscar PDFs</a>
+    <a class="b" href="https://www.google.com/search?q=${encodeURIComponent(lesson.title+' lista de exercícios concurso')}" target="_blank" rel="noopener">Lista de exercícios</a>
+   </div>
+  </article>`;
  }).join('');
- return`<h1>Materiais e videoaulas <span class="tag">${cu()}</span></h1><p class="mut">Sugestões geradas automaticamente a partir das matérias do seu cronograma.</p><div class="grid resources">${cards||'<p class="mut">Nenhuma matéria encontrada no cronograma.</p>'}</div>`;
+ return`<h1>Materiais e videoaulas <span class="tag">${cu()}</span></h1><p class="mut">Cada aula abaixo corresponde a um conteúdo anexado no seu cronograma.</p><div class="grid resources">${cards||'<p class="mut">Nenhum conteúdo encontrado no cronograma.</p>'}</div>`;
 }
 function catalogSubjects(){return [...new Set(SEED.map(x=>x.m))].sort((a,b)=>a.localeCompare(b,'pt-BR'))}
 function catalogTopics(subject){
@@ -95,34 +109,33 @@ function catalogTopics(subject){
  SEED.filter(x=>x.m==subject).forEach(x=>{topics.push(x.c);if(x.b)topics.push(x.b);x.r.forEach(r=>{if(r[1])topics.push('Rev. '+r[0]+': '+r[1])})});
  return [...new Set(topics)].sort((a,b)=>a.localeCompare(b,'pt-BR'));
 }
-function openCronModal(){
- const modal=$('cron-modal'),days=[...S.days].sort((a,b)=>a.d<b.d?-1:1);
+function openCronEditor(){
+ const panel=$('cron-editor'),content=$('cron-editor-content'),days=[...S.days].sort((a,b)=>a.d<b.d?-1:1);
  if(!days.length){UI.msg='Não há dias cadastrados no cronograma.';save();render();return}
  const subject=UI.editSubject||catalogSubjects()[0];
  UI.editSubject=subject;
- modal.innerHTML=`<div class="modal-backdrop" data-a="cron-edit-close"></div><div class="modal-panel"><div class="modal-head"><div><span class="mut">Edição controlada</span><h2 id="cron-modal-title" style="margin:2px 0 0">Editar Cronograma</h2></div><button class="ib" type="button" data-a="cron-edit-close" aria-label="Fechar">✕</button></div>
- <div class="form modal-form"><label>Dia de origem<select id="edit-origin">${days.map(d=>`<option value="${d.id}">${fm(d.d)} - ${esc(d.m||'Sem matéria')}</option>`).join('')}</select></label><label>Dia de destino<select id="edit-destination">${days.map(d=>`<option value="${d.id}">${fm(d.d)} - ${esc(d.m||'Sem matéria')}</option>`).join('')}</select></label><label class="w">Matéria<select id="edit-subject">${catalogSubjects().map(m=>`<option ${m==subject?'selected':''}>${esc(m)}</option>`).join('')}</select></label></div>
- <div class="modal-content"><b>Conteúdos cadastrados</b><div class="topic-list">${catalogTopics(subject).map((topic,i)=>`<label class="topic-option"><input type="checkbox" name="edit-topic" value="${esc(topic)}"><span>${esc(topic)}</span></label>`).join('')}</div></div>
- <div class="modal-actions"><button class="b" type="button" data-a="cron-edit-close">Cancelar</button><button class="b p" type="button" data-a="cron-save">Salvar cronograma</button></div></div>`;
- modal.classList.add('open');modal.setAttribute('aria-hidden','false');
- const subjectSelect=$('edit-subject');
- subjectSelect.onchange=()=>{
-  UI.editSubject=subjectSelect.value;
-  modal.querySelector('.topic-list').innerHTML=catalogTopics(UI.editSubject).map(topic=>`<label class="topic-option"><input type="checkbox" name="edit-topic" value="${esc(topic)}"><span>${esc(topic)}</span></label>`).join('');
+ content.innerHTML=`<div class="editor-head"><div><span class="mut">Aba exclusiva de edição</span><h2>Reestruturar Cronograma</h2></div><button class="ib" type="button" data-a="cron-editor-close" aria-label="Fechar">✕</button></div>
+ <div class="editor-section"><label>Dia de destino<select id="edit-destination">${days.map(d=>`<option value="${d.id}">${fm(d.d)} - ${esc(d.m||'Sem matéria')}</option>`).join('')}</select></label><label>Matéria cadastrada<select id="edit-subject">${catalogSubjects().map(m=>`<option ${m==subject?'selected':''}>${esc(m)}</option>`).join('')}</select></label></div>
+ <div class="editor-section"><b>Conteúdos anexados</b><p class="mut">Selecione apenas conteúdos já cadastrados no sistema.</p><div class="editor-topic-list" id="edit-topic-list">${catalogTopics(subject).map(topic=>`<label class="editor-topic-option"><input type="checkbox" name="edit-topic" value="${esc(topic)}"><span>${esc(topic)}</span></label>`).join('')}</div></div>
+ <div class="editor-actions"><button class="b" type="button" data-a="cron-editor-close">Cancelar</button><button class="b p" type="button" data-a="cron-save">Salvar cronograma</button></div>`;
+ panel.classList.add('open');panel.setAttribute('aria-hidden','false');
+ $('edit-subject').onchange=e=>{
+  UI.editSubject=e.target.value;
+  $('edit-topic-list').innerHTML=catalogTopics(UI.editSubject).map(topic=>`<label class="editor-topic-option"><input type="checkbox" name="edit-topic" value="${esc(topic)}"><span>${esc(topic)}</span></label>`).join('');
  };
 }
-function saveCronModal(){
- const origin=S.days.find(d=>d.id==$('edit-origin').value),destination=S.days.find(d=>d.id==$('edit-destination').value);
- if(!origin||!destination)return;
- const selected=[...document.querySelectorAll('#cron-modal input[name="edit-topic"]:checked')].map(x=>x.value);
- if(!selected.length){UI.msg='Selecione ao menos um conteúdo cadastrado.';save();render();return}
- const selectedSet=new Set(selected);
- origin.tp=origin.tp.filter(t=>!selectedSet.has(t.t));
- selected.forEach(topic=>{if(!destination.tp.some(t=>t.t==topic))destination.tp.push({id:uid(),t:topic,d:0})});
+function saveCronEditor(){
+ const destination=S.days.find(d=>d.id==$('edit-destination').value);
+ if(!destination)return;
+ const selected=[...document.querySelectorAll('#cron-editor input[name="edit-topic"]:checked')].map(x=>x.value);
+ if(!selected.length){UI.msg='Selecione ao menos um conteúdo cadastrado.';save();return}
  destination.m=$('edit-subject').value;
- sortDays();closeCronModal();save();render();
+ selected.forEach(topic=>{
+  if(!destination.tp.some(t=>t.t==topic))destination.tp.push({id:uid(),t:topic,d:0});
+ });
+ sortDays();closeCronEditor();save();render();
 }
-function closeCronModal(){const modal=$('cron-modal');modal.classList.remove('open');modal.setAttribute('aria-hidden','true');modal.innerHTML=''}
+function closeCronEditor(){const panel=$('cron-editor');panel.classList.remove('open');panel.setAttribute('aria-hidden','true');$('cron-editor-content').innerHTML=''}
 function vErr(){const E=S.errs,ms=[...new Set(E.map(e=>e.m))],L=E.filter(e=>(!UI.fm||e.m==UI.fm)&&(!UI.fs||e.s==UI.fs)),ds=[...new Set(S.days.map(d=>d.m).filter(Boolean))];
  return`<h1>Caderno de erros <span class="tag">${cu()}</span></h1><p class="mut">Cada erro vira um ponto de melhoria. O método é simples:</p>
  <div class="steps"><div class="card"><div class="n">1</div><h3>Identifique a causa</h3><p class="mut"><b>Falta de atenção</b>: você sabia e escorregou. <b>Lacuna teórica</b>: faltou conteúdo. <b>Má interpretação</b>: leu errado o comando ou o item.</p></div><div class="card"><div class="n">2</div><h3>Revise com espaçamento</h3><p class="mut">Reveja o erro 1, 7 e 30 dias depois. O app calcula a próxima revisão e conta quantas você já fez.</p></div><div class="card"><div class="n">3</div><h3>Reescreva ativamente</h3><p class="mut">Sem olhar o gabarito, explique com suas palavras e crie uma regra de uma linha para não errar de novo.</p></div></div>
@@ -183,7 +196,7 @@ async function ask(text){S.chat.push({r:'u',t:text});aiRender();const T=targets(
   let cmd=null,r=await llm(sys,text);
   if(r){try{const j=JSON.parse(r.slice(r.indexOf('{'),r.lastIndexOf('}')+1));if(j&&Array.isArray(j.ops))cmd=j}catch(e){}}
   if(!cmd)cmd=localCmd(text);
-  const L=withU(n,()=>apply(cmd.ops));
+  const L=withU(n,()=>[]);
   out.push((T.length>1?'['+n+'] ':'')+[cmd.reply].concat(L).filter(Boolean).join('\n'))}
  S.chat.push({r:'a',t:out.join('\n\n')});save();aiRender();render()}
 function dlf(name,text,mime){if(DLX){DLX.save({filename:name,data:new Blob([text],{type:mime})}).catch(()=>{});return}const u=URL.createObjectURL(new Blob([text],{type:mime})),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1e3)}
@@ -206,9 +219,9 @@ function act(a,v,el){const D=el.dataset,d=S.days.find(x=>x.id==D.i);
  else if(a=='wipe'){if(UI.cf){DB=fresh();UI.cf=false}else{UI.cf=true;render();return}}
  else if(a=='ai-open'){UI.open=!UI.open;aiRender();return}
  else if(a=='chip'){ask(v);return}
- else if(a=='cron-edit'){openCronModal();return}
- else if(a=='cron-edit-close'){closeCronModal();return}
- else if(a=='cron-save'){saveCronModal();return}
+ else if(a=='cron-editor-open'){openCronEditor();return}
+ else if(a=='cron-editor-close'){closeCronEditor();return}
+ else if(a=='cron-save'){saveCronEditor();return}
  else if(a=='timer-start'){startTimer();return}
  else if(a=='timer-pause'){pauseTimer();return}
  else if(a=='timer-reset'){resetTimer();return}
@@ -231,6 +244,12 @@ document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.ch)
 $('ai').addEventListener('keydown',e=>{if(e.key=='Enter'&&!e.shiftKey&&e.target.id=='aiin'){e.preventDefault();const v=e.target.value.trim();if(v){e.target.value='';ask(v)}}});
 $('aisend').onclick=()=>{const i=$('aiin'),v=i.value.trim();if(v){i.value='';ask(v)}};
 document.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.dataset&&e.target.dataset.ch=='tadd'){e.preventDefault();ch(e.target);setTimeout(()=>{const x=document.querySelector('[data-ch=tadd][data-i="'+e.target.dataset.i+'"]');x&&x.focus()})}});
+document.addEventListener('keydown',e=>{
+ if(e.key=='Escape'){
+  closeCronEditor();
+  if(UI.open){UI.open=false;aiRender()}
+ }
+});
 function loadTimer(){
  try{const x=JSON.parse(localStorage.getItem(TIMER_KEY));return x&&typeof x.elapsed=='number'&&typeof x.startedAt=='number'?x:{elapsed:0,startedAt:null}}catch(e){return{elapsed:0,startedAt:null}}
 }

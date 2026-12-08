@@ -27,7 +27,10 @@
   </section>
 
     <main id="app" class="wrap"></main>
-    <div id="cron-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="cron-modal-title" aria-hidden="true"></div>
+    <aside id="cron-editor" class="side-editor" aria-label="Editor separado do cronograma" aria-hidden="true">
+      <div id="cron-editor-content"></div>
+    </aside>
+    <button class="edit-fab" type="button" data-a="cron-editor-open" aria-label="Editar cronograma" title="Editar cronograma">✎</button>
     <aside id="study-timer" class="study-timer" aria-label="Cronometro de estudos">
       <span class="timer-label">Tempo líquido</span>
       <strong id="timer-display">00:00:00</strong>
@@ -46,8 +49,8 @@
       <div id="msgs"></div>
       <div class="ft">
         <div class="chips">
-          <button class="b" type="button" data-a="chip" data-v="Adie as matérias de hoje para amanhã">Adiar hoje</button>
-          <button class="b" type="button" data-a="chip" data-v="Reorganize as metas desta semana">Reorganizar semana</button>
+          <button class="b" type="button" data-a="chip" data-v="Explique minha carga de estudos de hoje">Carga de hoje</button>
+          <button class="b" type="button" data-a="chip" data-v="Sugira como revisar os tópicos pendentes">Revisar pendências</button>
         </div>
         <textarea id="aiin" rows="2" placeholder="Digite um pedido..."></textarea>
         <button id="aisend" class="b p" type="button" style="margin-top:8px;width:100%">Enviar</button>
