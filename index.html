@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Foco - Anna e Eduardo</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <section id="login" class="login-screen" aria-label="Acesso restrito">
+    <form id="login-form" class="login-card">
+      <div class="logo" style="margin-bottom:6px">Foco<i>.</i> Anna &amp; Eduardo</div>
+      <h1>Acesso restrito</h1>
+      <p class="mut">Entre com seu usuário e senha.</p>
+      <label>Usuário
+        <select id="login-user" class="in">
+          <option value="Anna">Anna</option>
+          <option value="Eduardo">Eduardo</option>
+        </select>
+      </label>
+      <label style="display:grid;gap:5px;margin-top:10px">Senha
+        <input id="login-password" class="in" type="password" autocomplete="current-password" required>
+      </label>
+      <p id="login-error" class="login-error" role="alert"></p>
+      <button class="b p" type="submit" style="width:100%">Entrar</button>
+    </form>
+  </section>
+
+    <main id="app" class="wrap"></main>
+    <button class="fab" type="button" data-a="ai-open" aria-label="Abrir assistente">IA Vieira Nascimento</button>
+    <aside id="ai" aria-label="Assistente de estudos">
+      <div class="hd">
+        <b>IA Vieira Nascimento</b>
+        <button class="ib" type="button" data-a="ai-open" aria-label="Fechar">✕</button>
+      </div>
+      <div id="msgs"></div>
+      <div class="ft">
+        <div class="chips">
+          <button class="b" type="button" data-a="chip" data-v="Adie as matérias de hoje para amanhã">Adiar hoje</button>
+          <button class="b" type="button" data-a="chip" data-v="Reorganize as metas desta semana">Reorganizar semana</button>
+        </div>
+        <textarea id="aiin" rows="2" placeholder="Digite um pedido..."></textarea>
+        <button id="aisend" class="b p" type="button" style="margin-top:8px;width:100%">Enviar</button>
+      </div>
+    </aside>
+
+  <script src="app.js"></script>
+</body>
+</html>
