@@ -27,6 +27,16 @@
   </section>
 
     <main id="app" class="wrap"></main>
+    <div id="cron-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="cron-modal-title" aria-hidden="true"></div>
+    <aside id="study-timer" class="study-timer" aria-label="Cronometro de estudos">
+      <span class="timer-label">Tempo líquido</span>
+      <strong id="timer-display">00:00:00</strong>
+      <div class="timer-actions">
+        <button class="b p" type="button" data-a="timer-start">Iniciar</button>
+        <button class="b" type="button" data-a="timer-pause">Pausar</button>
+        <button class="ib" type="button" data-a="timer-reset" aria-label="Zerar cronometro">Zerar</button>
+      </div>
+    </aside>
     <button class="fab" type="button" data-a="ai-open" aria-label="Abrir assistente">IA Vieira Nascimento</button>
     <aside id="ai" aria-label="Assistente de estudos">
       <div class="hd">
