@@ -3,60 +3,78 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Foco - Anna e Eduardo</title>
+  <meta name="theme-color" content="#f6f7f4">
+  <meta name="description" content="Um espaço acolhedor para organizar estudos, acompanhar o cronograma e manter o foco.">
+  <title>Foco — seu espaço de estudos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.js"></script>
 </head>
 <body>
-  <section id="login" class="login-screen" aria-label="Acesso restrito">
-    <form id="login-form" class="login-card">
-      <div class="logo" style="margin-bottom:6px">Foco<i>.</i> Anna &amp; Eduardo</div>
-      <h1>Acesso restrito</h1>
-      <p class="mut">Entre com seu usuário e senha.</p>
-      <label>Usuário
-        <select id="login-user" class="in">
-          <option value="Anna">Anna</option>
-          <option value="Eduardo">Eduardo</option>
-        </select>
-      </label>
-      <label style="display:grid;gap:5px;margin-top:10px">Senha
-        <input id="login-password" class="in" type="password" autocomplete="current-password" required>
-      </label>
-      <p id="login-error" class="login-error" role="alert"></p>
-      <button class="b p" type="submit" style="width:100%">Entrar</button>
-    </form>
-  </section>
+  <div class="page-shell">
+    <header class="topbar">
+      <a class="brand" href="#inicio" aria-label="Foco, início"><span class="brand-mark" aria-hidden="true">✳</span> foco<span class="brand-dot">.</span></a>
+      <nav class="main-nav" aria-label="Navegação principal">
+        <a href="#cronograma">Cronograma</a><a href="#revisao">Revisão</a><a href="#metas">Metas do dia</a>
+      </nav>
+      <button class="icon-button" id="theme-toggle" type="button" aria-label="Ativar modo escuro" title="Alternar tema"><span aria-hidden="true">☾</span></button>
+    </header>
 
-    <main id="app" class="wrap"></main>
-    <aside id="cron-editor" class="side-editor" aria-label="Editor separado do cronograma" aria-hidden="true">
-      <div id="cron-editor-content"></div>
-    </aside>
-    <button class="edit-fab" type="button" data-a="cron-editor-open" aria-label="Editar cronograma" title="Editar cronograma">✎</button>
-    <aside id="study-timer" class="study-timer" aria-label="Cronometro de estudos">
-      <span class="timer-label">Tempo líquido</span>
-      <strong id="timer-display">00:00:00</strong>
-      <div class="timer-actions">
-        <button class="b p" type="button" data-a="timer-start">Iniciar</button>
-        <button class="b" type="button" data-a="timer-pause">Pausar</button>
-        <button class="ib" type="button" data-a="timer-reset" aria-label="Zerar cronometro">Zerar</button>
-      </div>
-    </aside>
-    <button class="fab" type="button" data-a="ai-open" aria-label="Abrir Assistente Virtual">Assistente Virtual</button>
-    <aside id="ai" aria-label="Assistente de estudos">
-      <div class="hd">
-        <b>Assistente Virtual - Foco</b>
-        <button class="ib" type="button" data-a="ai-open" aria-label="Fechar">✕</button>
-      </div>
-      <div id="msgs"></div>
-      <div class="ft">
-        <div class="chips">
-          <button class="b" type="button" data-a="chip" data-v="Explique minha carga de estudos de hoje">Carga de hoje</button>
-          <button class="b" type="button" data-a="chip" data-v="Sugira como revisar os tópicos pendentes">Revisar pendências</button>
+    <main id="inicio">
+      <section class="welcome-section" aria-labelledby="welcome-title">
+        <div class="welcome-copy"><p class="eyebrow">SEU ESPAÇO DE ESTUDOS</p><h1 id="welcome-title">Um passo de cada vez.<br><span>Você está no caminho.</span></h1><p class="intro">Organize seu ritmo, cuide do foco e celebre cada avanço.</p></div>
+        <section class="progress-card" aria-label="Progresso geral">
+          <div class="progress-heading"><div><p class="eyebrow">PROGRESSO GERAL</p><strong id="progress-label">0% concluído</strong></div><span class="progress-icon" aria-hidden="true">✦</span></div>
+          <div class="progress-track" role="progressbar" aria-label="Tópicos concluídos" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-bar"><span id="progress-fill"></span></div>
+          <p class="muted" id="progress-detail">0 de 0 tópicos concluídos</p>
+        </section>
+      </section>
+
+      <section class="focus-grid" aria-label="Foco e temporizador">
+        <article class="panel timer-panel">
+          <div class="section-heading"><div><p class="eyebrow">SEU RITMO</p><h2>Temporizador Pomodoro</h2></div><span class="soft-icon" aria-hidden="true">◷</span></div>
+          <div class="timer-modes" role="group" aria-label="Modo do temporizador"><button type="button" class="mode-button is-active" data-mode="focus" aria-pressed="true">Foco · 25 min</button><button type="button" class="mode-button" data-mode="break" aria-pressed="false">Pausa · 5 min</button></div>
+          <p class="timer-display" id="timer-display" aria-live="off">25:00</p>
+          <p class="muted timer-caption" id="timer-caption">Um ciclo tranquilo, uma tarefa por vez.</p>
+          <div class="timer-actions"><button class="button button-primary" id="timer-start" type="button">Iniciar foco</button><button class="button button-secondary" id="timer-pause" type="button" disabled>Pausar</button><button class="button button-quiet" id="timer-reset" type="button">Reiniciar</button></div>
+          <p class="sr-only" id="timer-announcement" aria-live="polite"></p>
+        </article>
+        <aside class="quote-card"><span class="quote-mark" aria-hidden="true">“</span><p>Constância não é fazer tudo de uma vez. É voltar, com gentileza, ao que importa.</p><span class="quote-leaf" aria-hidden="true">✿</span></aside>
+      </section>
+
+      <section class="section-block" id="cronograma" aria-labelledby="schedule-title">
+        <div class="section-heading schedule-heading"><div><p class="eyebrow">PLANEJAMENTO LEVE</p><h2 id="schedule-title">Seu cronograma</h2><p class="muted">A trilha começa em 10/12. Atualize cada tópico conforme avança.</p></div><span class="date-note">✦ A partir de 10/12</span></div>
+        <div class="filter-bar" role="group" aria-label="Filtrar tópicos por status">
+          <button class="filter-button is-active" type="button" data-filter="all" aria-pressed="true">Todos</button><button class="filter-button" type="button" data-filter="progress" aria-pressed="false">Em andamento</button><button class="filter-button" type="button" data-filter="review" aria-pressed="false">Revisar</button><button class="filter-button" type="button" data-filter="done" aria-pressed="false">Concluídos</button>
         </div>
-        <textarea id="aiin" rows="2" placeholder="Digite um pedido..."></textarea>
-        <button id="aisend" class="b p" type="button" style="margin-top:8px;width:100%">Enviar</button>
-      </div>
-    </aside>
+        <div class="schedule-list" id="schedule-list" aria-live="polite"></div>
+      </section>
 
-  <script src="app.js"></script>
+      <section class="section-block review-section" id="revisao" aria-labelledby="review-title">
+        <div class="section-heading"><div><p class="eyebrow">LEMBRAR É APRENDER</p><h2 id="review-title">Revisão ativa</h2><p class="muted">Clique no cartão para revelar a resposta e pratique sem pressa.</p></div><span class="soft-icon" aria-hidden="true">▧</span></div>
+        <div class="flashcard-area" id="flashcard-area"></div>
+      </section>
+
+      <section class="section-block goals-section" id="metas" aria-labelledby="goals-title">
+        <div class="section-heading"><div><p class="eyebrow">PEQUENAS CONQUISTAS</p><h2 id="goals-title">Metas de hoje</h2><p class="muted" id="goal-date"></p></div><span class="soft-icon" aria-hidden="true">☀</span></div>
+        <form class="goal-form" id="goal-form"><label class="sr-only" for="goal-input">Nova tarefa</label><input id="goal-input" name="goal" type="text" maxlength="120" placeholder="Ex.: revisar anotações por 20 minutos" autocomplete="off" required><button class="button button-primary" type="submit">Adicionar meta <span aria-hidden="true">＋</span></button></form>
+        <ul class="goal-list" id="goal-list"></ul>
+        <p class="empty-state" id="goals-empty">Sua lista está livre. Adicione uma meta pequena para começar.</p>
+      </section>
+
+      <section class="section-block guide-section" aria-labelledby="guide-title">
+        <div class="section-heading"><div><p class="eyebrow">UM LEMBRETE AMIGO</p><h2 id="guide-title">Guia rápido de estudos</h2></div></div>
+        <div class="guide-list">
+          <details><summary>Como usar a revisão espaçada?</summary><p>Retome o conteúdo depois de um dia, uma semana e um mês. Tente lembrar antes de reler: o esforço de recuperar a informação fortalece a memória.</p></details>
+          <details><summary>Como aproveitar o Pomodoro?</summary><p>Escolha uma tarefa clara, estude por 25 minutos e faça uma pausa de 5. Depois de quatro ciclos, faça uma pausa mais longa. Ajuste o ritmo às suas necessidades.</p></details>
+          <details><summary>Como organizar uma sessão de estudo?</summary><p>Defina uma prioridade possível, deixe o material preparado e encerre anotando o próximo passo. Pequenas metas ajudam a manter a constância.</p></details>
+        </div>
+      </section>
+    </main>
+    <footer class="page-footer"><span>Feito para estudar com mais leveza <span aria-hidden="true">♡</span></span><button type="button" id="reset-data" class="text-button">Restaurar dados de exemplo</button></footer>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </div>
 </body>
 </html>
