@@ -1,13 +1,19 @@
-// Foco — lógica da aplicação em ES modules, sem dependências externas.
-const STORAGE_KEY = 'foco-study-planner-v1';
+// Foco — aplicação modular ES6. Cada perfil tem chave e estado de armazenamento próprios.
+const USERS = ['Eduardo', 'Anna'];
+const APP_KEY = 'foco-study-profile-v2';
 const THEME_KEY = 'foco-study-theme-v1';
+const LEGACY_KEY = 'foco_duo_v1';
+const PREVIOUS_APP_KEY = 'foco-study-planner-v1';
+const START_DATE = '2026-12-10';
 const STATUSES = ['progress', 'review', 'done'];
 const STATUS_LABELS = { progress: 'Em andamento', review: 'Revisar', done: 'Concluído' };
+const $ = (selector, root = document) => root.querySelector(selector);
 const makeId = () => globalThis.crypto?.randomUUID?.() ?? `id-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 const dateISO = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+const escapeHTML = (value) => String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 
-// Exemplos do cronograma começam em 10/12; ajuste este array para personalizar a trilha.
-const INITIAL_TOPICS = [
+// Conteúdo inicial editável: nenhuma aula de 08/12; o primeiro dia é 10/12/2026.
+const SAMPLE_TOPICS = [
   { date: '2026-12-10', subject: 'Português', title: 'Interpretação de textos', status: 'progress' },
   { date: '2026-12-10', subject: 'Direito Constitucional', title: 'Conceito, estrutura e classificação da Constituição', status: 'progress' },
   { date: '2026-12-11', subject: 'Direito Constitucional', title: 'Poder constituinte', status: 'progress' },
@@ -17,211 +23,251 @@ const INITIAL_TOPICS = [
   { date: '2026-12-15', subject: 'Direito Constitucional', title: 'Direitos e garantias fundamentais', status: 'progress' },
   { date: '2026-12-16', subject: 'Direito Administrativo', title: 'Organização administrativa', status: 'progress' },
 ];
-const INITIAL_CARDS = [
-  { id: 'flash-1', question: 'O que significa dizer que uma Constituição é rígida?', answer: 'Que sua alteração exige um processo legislativo mais difícil do que o previsto para as leis ordinárias.', status: 'new' },
-  { id: 'flash-2', question: 'Qual é a diferença entre coesão e coerência?', answer: 'Coesão liga as partes do texto por recursos linguísticos; coerência diz respeito à construção de sentido e à lógica das ideias.', status: 'new' },
-  { id: 'flash-3', question: 'O que orienta o princípio da legalidade na Administração Pública?', answer: 'A Administração só pode agir conforme autorização e limites estabelecidos pela lei.', status: 'new' },
+const SAMPLE_CARDS = [
+  { question: 'O que significa dizer que uma Constituição é rígida?', answer: 'Que sua alteração exige um processo legislativo mais difícil do que o previsto para as leis ordinárias.' },
+  { question: 'Qual é a diferença entre coesão e coerência?', answer: 'Coesão liga as partes do texto por recursos linguísticos; coerência diz respeito à construção de sentido e à lógica das ideias.' },
+  { question: 'O que orienta o princípio da legalidade na Administração Pública?', answer: 'A Administração só pode agir conforme autorização e limites estabelecidos pela lei.' },
 ];
-function initialState() {
-  return { topics: INITIAL_TOPICS.map((topic) => ({ ...topic, id: makeId() })), cards: structuredClone(INITIAL_CARDS), goals: {}, timer: { mode: 'focus', remaining: 25 * 60, running: false } };
+function freshProfile() {
+  return { topics: SAMPLE_TOPICS.map((topic) => ({ ...topic, id: makeId() })), cards: SAMPLE_CARDS.map((card, index) => ({ ...card, id: `sample-${index + 1}`, status: 'new' })), goals: {} };
 }
-function loadState() {
+function freshStore() { return { profiles: { Eduardo: freshProfile(), Anna: freshProfile() }, timer: { mode: 'focus', remaining: 1500, running: false } }; }
+function loadStore() {
   try {
-    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if (stored && Array.isArray(stored.topics)) return { ...initialState(), ...stored, cards: Array.isArray(stored.cards) ? stored.cards : structuredClone(INITIAL_CARDS), goals: stored.goals || {} };
-  } catch (error) { console.warn('Não foi possível carregar os estudos salvos.', error); }
-  return initialState();
+    const saved = JSON.parse(localStorage.getItem(APP_KEY));
+    if (saved?.profiles?.Eduardo && saved?.profiles?.Anna) return { ...freshStore(), ...saved, timer: { ...freshStore().timer, ...(saved.timer || {}), running: false } };
+  } catch (error) { console.warn('Não foi possível ler os perfis salvos.', error); }
+  return migrateLegacy();
 }
-let state = loadState();
-let selectedFilter = 'all';
-let activeCardIndex = 0;
-let toastTimeout;
-let timerInterval;
-let toastElement;
-const $ = (selector) => document.querySelector(selector);
-const escapeHTML = (value) => String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+function legacyProfile(oldProfile) {
+  const days = Array.isArray(oldProfile?.days) ? oldProfile.days : [];
+  const topics = days.filter((day) => day.d >= START_DATE).flatMap((day) => (day.tp || []).map((topic) => ({
+    id: topic.id || makeId(), date: day.d, subject: day.m || 'Estudos', title: String(topic.t || 'Tópico de estudo').replace(/^Novo:\s*/, ''), status: topic.d ? 'done' : 'progress',
+  })));
+  return { ...freshProfile(), topics: topics.length ? topics : freshProfile().topics };
+}
+function migrateLegacy() {
+  const store = freshStore();
+  try {
+    const old = JSON.parse(localStorage.getItem(LEGACY_KEY));
+    for (const user of USERS) if (old?.u?.[user]) store.profiles[user] = legacyProfile(old.u[user]);
+  } catch { /* A migração é opcional para instalações novas. */ }
+  // O app intermediário tinha um estado único; associe-o ao usuário que entrou, sem misturá-lo nos dois perfis.
+  try {
+    const previous = JSON.parse(localStorage.getItem(PREVIOUS_APP_KEY));
+    if (Array.isArray(previous?.topics)) {
+      const target = sessionStorage.getItem('foco_access_user');
+      if (USERS.includes(target)) store.profiles[target].topics = previous.topics.filter((topic) => topic.date >= START_DATE).map((topic) => ({ ...topic, id: topic.id || makeId() }));
+    }
+  } catch { /* Continua com dados legados ou exemplos iniciais. */ }
+  try { localStorage.setItem(APP_KEY, JSON.stringify(store)); } catch { /* Será salvo na próxima alteração. */ }
+  return store;
+}
+let store = loadStore();
+let activeView = 'home';
+let activeFilters = { Eduardo: 'all', Anna: 'all' };
+let activeCards = { Eduardo: 0, Anna: 0 };
+let timerInterval = null;
+let toastTimeout = null;
+const toast = () => $('#toast');
 function persist() {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+  try { localStorage.setItem(APP_KEY, JSON.stringify(store)); }
   catch (error) { console.warn('Não foi possível salvar neste navegador.', error); showToast('O armazenamento do navegador está indisponível.'); }
 }
 function showToast(message) {
-  toastElement.textContent = message;
-  toastElement.classList.add('is-visible');
-  clearTimeout(toastTimeout);
-  toastTimeout = setTimeout(() => toastElement.classList.remove('is-visible'), 2800);
+  toast().textContent = message; toast().classList.add('is-visible'); clearTimeout(toastTimeout);
+  toastTimeout = setTimeout(() => toast().classList.remove('is-visible'), 2800);
+}
+function stateFor(user) { return store.profiles[user]; }
+function progressFor(user) {
+  const topics = stateFor(user).topics.filter((topic) => topic.date >= START_DATE);
+  const done = topics.filter((topic) => topic.status === 'done').length;
+  return { done, total: topics.length, percent: topics.length ? Math.round(done / topics.length * 100) : 0 };
+}
+function renderHome() {
+  const metrics = USERS.map(progressFor);
+  const total = metrics.reduce((sum, item) => sum + item.total, 0);
+  const done = metrics.reduce((sum, item) => sum + item.done, 0);
+  const percent = total ? Math.round(done / total * 100) : 0;
+  $('#home-progress-label').textContent = `${percent}% concluído`;
+  $('#home-progress-detail').textContent = `${done} de ${total} tópicos concluídos entre os dois perfis`;
+  $('#home-progress-fill').style.width = `${percent}%`;
+  $('#home-progress-bar').setAttribute('aria-valuenow', String(percent));
+  USERS.forEach((user) => {
+    const metric = progressFor(user);
+    $(`#${user}-overview-percent`).textContent = `${metric.percent}%`;
+    $(`#${user}-overview-fill`).style.width = `${metric.percent}%`;
+    $(`#${user}-overview-detail`).textContent = `${metric.done} de ${metric.total} tópicos concluídos`;
+  });
 }
 function formatDate(isoDate) {
   const [year, month, day] = isoDate.split('-').map(Number);
   const date = new Date(year, month - 1, day);
   return { day: String(day).padStart(2, '0'), month: date.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', ''), weekday: date.toLocaleDateString('pt-BR', { weekday: 'long' }) };
 }
-function renderProgress() {
-  const total = state.topics.length;
-  const completed = state.topics.filter((topic) => topic.status === 'done').length;
-  const percent = total ? Math.round((completed / total) * 100) : 0;
-  $('#progress-label').textContent = `${percent}% concluído`;
-  $('#progress-detail').textContent = `${completed} de ${total} tópicos concluídos`;
-  $('#progress-fill').style.width = `${percent}%`;
-  $('#progress-bar').setAttribute('aria-valuenow', String(percent));
+function renderProfileProgress(user) {
+  const metric = progressFor(user);
+  $(`#${user}-progress-label`).textContent = `${metric.percent}%`;
+  $(`#${user}-progress-detail`).textContent = `${metric.done} de ${metric.total} tópicos concluídos`;
+  $(`#${user}-progress-fill`).style.width = `${metric.percent}%`;
+  $(`#${user}-progress-bar`).setAttribute('aria-valuenow', String(metric.percent));
 }
-function renderSchedule() {
-  const topics = state.topics.filter((topic) => topic.date >= '2026-12-10' && (selectedFilter === 'all' || topic.status === selectedFilter));
-  const list = $('#schedule-list');
+function renderSchedule(user) {
+  const profile = stateFor(user);
+  const topics = profile.topics.filter((topic) => topic.date >= START_DATE && (activeFilters[user] === 'all' || topic.status === activeFilters[user])).sort((a, b) => a.date.localeCompare(b.date));
+  const list = $(`#${user}-schedule-list`);
   if (!topics.length) { list.innerHTML = '<p class="empty-filter">Nenhum tópico neste filtro por enquanto.</p>'; return; }
   list.innerHTML = topics.map((topic) => {
     const date = formatDate(topic.date);
-    return `<article class="schedule-card"><div class="schedule-date">${date.day} ${escapeHTML(date.month)}<span>${escapeHTML(date.weekday)}</span></div><div><h3 class="topic-title">${escapeHTML(topic.title)}</h3><span class="topic-subject">${escapeHTML(topic.subject)}</span></div><div class="topic-actions"><label class="sr-only" for="status-${escapeHTML(topic.id)}">Status de ${escapeHTML(topic.title)}</label><select class="status-select" id="status-${escapeHTML(topic.id)}" data-topic-status="${escapeHTML(topic.id)}">${STATUSES.map((status) => `<option value="${status}" ${topic.status === status ? 'selected' : ''}>${STATUS_LABELS[status]}</option>`).join('')}</select></div></article>`;
+    return `<article class="schedule-card"><div class="schedule-date">${date.day} ${escapeHTML(date.month)}<span>${escapeHTML(date.weekday)}</span></div><div><h3 class="topic-title">${escapeHTML(topic.title)}</h3><span class="topic-subject">${escapeHTML(topic.subject)}</span></div><div class="topic-actions"><label class="sr-only" for="status-${escapeHTML(user)}-${escapeHTML(topic.id)}">Status de ${escapeHTML(topic.title)}</label><select class="status-select" id="status-${escapeHTML(user)}-${escapeHTML(topic.id)}" data-topic-status="${escapeHTML(topic.id)}" data-user="${user}">${STATUSES.map((status) => `<option value="${status}" ${topic.status === status ? 'selected' : ''}>${STATUS_LABELS[status]}</option>`).join('')}</select></div></article>`;
   }).join('');
 }
-function renderFlashcard() {
-  const area = $('#flashcard-area');
-  if (!state.cards.length) { area.innerHTML = '<p class="empty-filter">Seus cartões aparecerão aqui.</p>'; return; }
-  activeCardIndex = ((activeCardIndex % state.cards.length) + state.cards.length) % state.cards.length;
-  const card = state.cards[activeCardIndex];
-  area.innerHTML = `<button type="button" class="flashcard" id="flashcard" aria-label="Revelar resposta do cartão"><span class="flashcard-inner"><span class="flashcard-face flashcard-front"><span class="flashcard-label">Pergunta · ${activeCardIndex + 1} de ${state.cards.length}</span><strong>${escapeHTML(card.question)}</strong><span class="flashcard-hint">Toque ou clique para revelar</span></span><span class="flashcard-face flashcard-back"><span class="flashcard-label">Resposta</span><strong>${escapeHTML(card.answer)}</strong><span class="flashcard-hint">Toque novamente para voltar</span></span></span></button><div class="flashcard-actions"><button class="button button-review" type="button" data-card-result="review">Revisar novamente</button><button class="button button-correct" type="button" data-card-result="correct">Acertei ✓</button></div>`;
+function renderFlashcard(user) {
+  const profile = stateFor(user); const area = $(`#${user}-flashcard-area`);
+  if (!profile.cards.length) { area.innerHTML = '<p class="empty-filter">Seus cartões aparecerão aqui.</p>'; return; }
+  activeCards[user] = ((activeCards[user] % profile.cards.length) + profile.cards.length) % profile.cards.length;
+  const card = profile.cards[activeCards[user]];
+  area.innerHTML = `<button type="button" class="flashcard" data-flashcard="${user}" aria-label="Revelar resposta do cartão"><span class="flashcard-inner"><span class="flashcard-face flashcard-front"><span class="flashcard-label">Pergunta · ${activeCards[user] + 1} de ${profile.cards.length}</span><strong>${escapeHTML(card.question)}</strong><span class="flashcard-hint">Toque ou clique para revelar</span></span><span class="flashcard-face flashcard-back"><span class="flashcard-label">Resposta</span><strong>${escapeHTML(card.answer)}</strong><span class="flashcard-hint">Toque novamente para voltar</span></span></span></button><div class="flashcard-actions"><button class="button button-review" type="button" data-card-result="review" data-user="${user}">Revisar novamente</button><button class="button button-correct" type="button" data-card-result="correct" data-user="${user}">Acertei ✓</button></div>`;
 }
-function getTodayGoals() { return state.goals[dateISO(new Date())] || []; }
-function renderGoals() {
-  const today = dateISO(new Date());
+function todayKey() { return dateISO(new Date()); }
+function goalsFor(user) { return stateFor(user).goals[todayKey()] || []; }
+function renderGoals(user) {
+  const profile = stateFor(user); const today = todayKey();
   const dateLabel = new Date(`${today}T12:00:00`).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
-  $('#goal-date').textContent = dateLabel.charAt(0).toUpperCase() + dateLabel.slice(1);
-  const goals = getTodayGoals();
-  $('#goal-list').innerHTML = goals.map((goal) => `<li class="goal-item ${goal.done ? 'is-done' : ''}"><input type="checkbox" data-goal-toggle="${escapeHTML(goal.id)}" aria-label="Marcar ${escapeHTML(goal.text)} como concluída" ${goal.done ? 'checked' : ''}><span>${escapeHTML(goal.text)}</span><button type="button" class="remove-goal" data-goal-remove="${escapeHTML(goal.id)}" aria-label="Remover meta: ${escapeHTML(goal.text)}">×</button></li>`).join('');
-  $('#goals-empty').classList.toggle('is-visible', goals.length === 0);
+  $(`#${user}-goal-date`).textContent = dateLabel.charAt(0).toUpperCase() + dateLabel.slice(1);
+  $(`#${user}-goal-list`).innerHTML = goalsFor(user).map((goal) => `<li class="goal-item ${goal.done ? 'is-done' : ''}"><input type="checkbox" data-goal-toggle="${escapeHTML(goal.id)}" data-user="${user}" aria-label="Marcar ${escapeHTML(goal.text)} como concluída" ${goal.done ? 'checked' : ''}><span>${escapeHTML(goal.text)}</span><button type="button" class="remove-goal" data-goal-remove="${escapeHTML(goal.id)}" data-user="${user}" aria-label="Remover meta: ${escapeHTML(goal.text)}">×</button></li>`).join('');
+  $(`#${user}-goals-empty`).classList.toggle('is-visible', goalsFor(user).length === 0);
 }
-function render() { renderProgress(); renderSchedule(); renderFlashcard(); renderGoals(); }
-function applyTheme(theme) {
-  document.documentElement.dataset.theme = theme;
-  const button = $('#theme-toggle');
-  const dark = theme === 'dark';
-  button.innerHTML = `<span aria-hidden="true">${dark ? '☀' : '☾'}</span>`;
-  button.setAttribute('aria-label', dark ? 'Ativar modo claro' : 'Ativar modo escuro');
-  button.title = dark ? 'Ativar modo claro' : 'Ativar modo escuro';
-}
-function setFilter(filter) {
-  selectedFilter = filter;
-  document.querySelectorAll('[data-filter]').forEach((button) => {
-    const active = button.dataset.filter === filter;
-    button.classList.toggle('is-active', active);
-    button.setAttribute('aria-pressed', String(active));
+function renderProfile(user) { renderProfileProgress(user); renderSchedule(user); renderFlashcard(user); renderGoals(user); }
+function setView(view) {
+  activeView = ['home', ...USERS].includes(view) ? view : 'home';
+  document.querySelectorAll('.view-panel').forEach((panel) => { panel.hidden = panel.id !== `view-${activeView}`; });
+  document.querySelectorAll('.profile-tab').forEach((tab) => {
+    const active = tab.dataset.view === activeView; tab.classList.toggle('is-active', active); tab.setAttribute('aria-selected', String(active));
   });
-  renderSchedule();
+  if (USERS.includes(activeView)) renderProfile(activeView);
+  else renderHome();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
-function addGoal(text) {
-  const key = dateISO(new Date());
-  state.goals[key] ||= [];
-  state.goals[key].push({ id: makeId(), text: text.trim(), done: false });
-  persist(); renderGoals();
+function applyTheme(theme) {
+  const safeTheme = theme === 'dark' ? 'dark' : 'light';
+  document.documentElement.dataset.theme = safeTheme;
+  const button = $('#theme-toggle'); const dark = safeTheme === 'dark';
+  button.innerHTML = `<span aria-hidden="true">${dark ? '☀' : '☾'}</span>`;
+  button.setAttribute('aria-label', dark ? 'Ativar modo claro' : 'Ativar modo escuro'); button.title = dark ? 'Ativar modo claro' : 'Ativar modo escuro';
+}
+function setFilter(user, filter) {
+  if (!['all', ...STATUSES].includes(filter)) return;
+  activeFilters[user] = filter;
+  const view = $(`#view-${user}`);
+  view.querySelectorAll('[data-filter]').forEach((button) => {
+    const active = button.dataset.filter === filter; button.classList.toggle('is-active', active); button.setAttribute('aria-pressed', String(active));
+  });
+  renderSchedule(user);
+}
+function addGoal(user, text) {
+  const profile = stateFor(user); profile.goals[todayKey()] ||= [];
+  profile.goals[todayKey()].push({ id: makeId(), text: text.trim(), done: false }); persist(); renderGoals(user);
 }
 function playCompletionChime() {
-  // Um sinal curto e suave, sem carregar arquivos de áudio externos.
+  // Tom breve e discreto, gerado localmente; nenhum arquivo externo é carregado.
   try {
-    const AudioContext = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContext) return;
-    const context = new AudioContext();
-    const oscillator = context.createOscillator();
-    const gain = context.createGain();
-    oscillator.type = 'sine'; oscillator.frequency.value = 660;
-    gain.gain.setValueAtTime(0.0001, context.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.08, context.currentTime + 0.03);
-    gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + 0.45);
-    oscillator.connect(gain); gain.connect(context.destination);
-    oscillator.start(); oscillator.stop(context.currentTime + 0.46);
-    oscillator.onended = () => context.close();
-  } catch { /* áudio pode estar bloqueado pelas preferências do navegador */ }
+    const AudioContext = window.AudioContext || window.webkitAudioContext; if (!AudioContext) return;
+    const context = new AudioContext(); const oscillator = context.createOscillator(); const gain = context.createGain();
+    oscillator.type = 'sine'; oscillator.frequency.value = 660; gain.gain.setValueAtTime(.0001, context.currentTime);
+    gain.gain.exponentialRampToValueAtTime(.07, context.currentTime + .03); gain.gain.exponentialRampToValueAtTime(.0001, context.currentTime + .42);
+    oscillator.connect(gain); gain.connect(context.destination); oscillator.start(); oscillator.stop(context.currentTime + .43); oscillator.onended = () => context.close();
+  } catch { /* áudio pode estar bloqueado nas preferências do navegador */ }
 }
 function paintTimer() {
-  const minutes = Math.floor(state.timer.remaining / 60);
-  const seconds = state.timer.remaining % 60;
-  $('#timer-display').textContent = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
-  $('#timer-start').disabled = state.timer.running;
-  $('#timer-pause').disabled = !state.timer.running;
-  $('#timer-start').textContent = state.timer.mode === 'focus' ? 'Iniciar foco' : 'Iniciar pausa';
-  $('#timer-caption').textContent = state.timer.running ? 'Respire fundo e mantenha seu ritmo.' : state.timer.mode === 'focus' ? 'Um ciclo tranquilo, uma tarefa por vez.' : 'Uma pausa também faz parte do progresso.';
+  const mins = Math.floor(store.timer.remaining / 60); const secs = store.timer.remaining % 60;
+  $('#timer-display').textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  $('#timer-start').disabled = store.timer.running; $('#timer-pause').disabled = !store.timer.running;
+  $('#timer-start').textContent = store.timer.mode === 'focus' ? 'Iniciar foco' : 'Iniciar pausa';
+  $('#timer-caption').textContent = store.timer.running ? 'Respire fundo e mantenha seu ritmo.' : store.timer.mode === 'focus' ? 'Um ciclo tranquilo, uma tarefa por vez.' : 'Uma pausa também faz parte do progresso.';
 }
-function selectTimerMode(mode) {
-  if (state.timer.running) return showToast('Pause o temporizador antes de trocar de modo.');
-  state.timer.mode = mode;
-  state.timer.remaining = (mode === 'focus' ? 25 : 5) * 60;
-  document.querySelectorAll('[data-mode]').forEach((button) => {
-    const active = button.dataset.mode === mode;
-    button.classList.toggle('is-active', active); button.setAttribute('aria-pressed', String(active));
-  });
+function chooseMode(mode) {
+  if (store.timer.running) { showToast('Pause o temporizador antes de trocar de modo.'); return; }
+  store.timer.mode = mode; store.timer.remaining = (mode === 'focus' ? 25 : 5) * 60;
+  document.querySelectorAll('[data-mode]').forEach((button) => { const active = button.dataset.mode === mode; button.classList.toggle('is-active', active); button.setAttribute('aria-pressed', String(active)); });
   paintTimer(); persist();
 }
 function startTimer() {
-  if (state.timer.running) return;
-  state.timer.running = true; persist(); paintTimer();
+  if (store.timer.running) return;
+  store.timer.running = true; persist(); paintTimer();
   timerInterval = setInterval(() => {
-    state.timer.remaining -= 1;
-    if (state.timer.remaining <= 0) {
-      state.timer.remaining = 0; state.timer.running = false; clearInterval(timerInterval);
-      $('#timer-announcement').textContent = state.timer.mode === 'focus' ? 'Ciclo de foco concluído. Hora de fazer uma pausa.' : 'Pausa concluída. Pronto para mais um ciclo?';
-      playCompletionChime(); showToast(state.timer.mode === 'focus' ? 'Ciclo concluído. Você merece uma pausa!' : 'Pausa concluída. Quando quiser, recomece.');
+    store.timer.remaining -= 1;
+    if (store.timer.remaining <= 0) {
+      store.timer.remaining = 0; store.timer.running = false; clearInterval(timerInterval);
+      $('#timer-announcement').textContent = store.timer.mode === 'focus' ? 'Ciclo de foco concluído. Hora de fazer uma pausa.' : 'Pausa concluída. Pronto para mais um ciclo?';
+      playCompletionChime(); showToast(store.timer.mode === 'focus' ? 'Ciclo concluído. Você merece uma pausa!' : 'Pausa concluída. Quando quiser, recomece.');
     }
     paintTimer(); persist();
   }, 1000);
 }
-function pauseTimer() { if (!state.timer.running) return; clearInterval(timerInterval); state.timer.running = false; persist(); paintTimer(); }
-function resetTimer() { clearInterval(timerInterval); state.timer.running = false; state.timer.remaining = (state.timer.mode === 'focus' ? 25 : 5) * 60; persist(); paintTimer(); }
+function pauseTimer() { if (!store.timer.running) return; clearInterval(timerInterval); store.timer.running = false; persist(); paintTimer(); }
+function resetTimer() { clearInterval(timerInterval); store.timer.running = false; store.timer.remaining = (store.timer.mode === 'focus' ? 25 : 5) * 60; persist(); paintTimer(); }
+function handleLogin(event) {
+  event.preventDefault(); const user = $('#login-user').value; const password = $('#login-password').value;
+  if (!crypto?.subtle) { $('#login-error').textContent = 'Este navegador não permite validar a senha com segurança.'; return; }
+  crypto.subtle.digest('SHA-256', new TextEncoder().encode(password)).then((buffer) => {
+    const hash = Array.from(new Uint8Array(buffer), (byte) => byte.toString(16).padStart(2, '0')).join('');
+    // Hashes originais preservados, sem alterações.
+    const hashes = { Anna: '162bf63d4662b38607d532bf1653bd5eadf849036b12723b673755c4eb1bd878', Eduardo: 'ca44d2f3895c7810419243bcb468e41a561cd5cbfc223a1ecec46af7d17035fa' };
+    if (hash !== hashes[user]) { $('#login-error').textContent = 'Usuário ou senha incorretos.'; $('#login-password').value = ''; $('#login-password').focus(); return; }
+    sessionStorage.setItem('foco_access_user', user); $('#login').hidden = true; $('#app-shell').hidden = false;
+    renderHome(); paintTimer(); setView('home');
+  }).catch(() => { $('#login-error').textContent = 'Não foi possível validar o acesso. Tente novamente.'; });
+}
 
-// Eventos delegados permitem re-renderizar as listas sem perder funcionalidades.
 document.addEventListener('click', (event) => {
-  const filterButton = event.target.closest('[data-filter]');
-  if (filterButton) setFilter(filterButton.dataset.filter);
-  const modeButton = event.target.closest('[data-mode]');
-  if (modeButton) selectTimerMode(modeButton.dataset.mode);
+  const viewButton = event.target.closest('[data-view]'); if (viewButton) { setView(viewButton.dataset.view); return; }
+  const filter = event.target.closest('[data-filter]'); if (filter) { setFilter(filter.closest('.profile-view').id.replace('view-', ''), filter.dataset.filter); return; }
+  const mode = event.target.closest('[data-mode]'); if (mode) { chooseMode(mode.dataset.mode); return; }
   if (event.target.closest('#timer-start')) startTimer();
   if (event.target.closest('#timer-pause')) pauseTimer();
   if (event.target.closest('#timer-reset')) resetTimer();
-  if (event.target.closest('#flashcard')) $('#flashcard').classList.toggle('is-flipped');
-  const cardResult = event.target.closest('[data-card-result]');
-  if (cardResult) {
-    const card = state.cards[activeCardIndex];
-    card.status = cardResult.dataset.cardResult === 'correct' ? 'correct' : 'review';
-    const message = card.status === 'correct' ? 'Boa! Cartão marcado como acertado.' : 'Cartão separado para revisar novamente.';
-    activeCardIndex = (activeCardIndex + 1) % state.cards.length;
-    persist(); renderFlashcard(); showToast(message);
+  const flash = event.target.closest('[data-flashcard]'); if (flash) flash.classList.toggle('is-flipped');
+  const result = event.target.closest('[data-card-result]');
+  if (result) {
+    const user = result.dataset.user; const profile = stateFor(user); const card = profile.cards[activeCards[user]];
+    card.status = result.dataset.cardResult === 'correct' ? 'correct' : 'review';
+    activeCards[user] = (activeCards[user] + 1) % profile.cards.length; persist(); renderFlashcard(user);
+    showToast(card.status === 'correct' ? 'Boa! Cartão marcado como acertado.' : 'Cartão separado para revisar novamente.'); return;
   }
-  const removeButton = event.target.closest('[data-goal-remove]');
-  if (removeButton) {
-    const key = dateISO(new Date()); state.goals[key] = getTodayGoals().filter((goal) => goal.id !== removeButton.dataset.goalRemove);
-    persist(); renderGoals();
+  const remove = event.target.closest('[data-goal-remove]');
+  if (remove) {
+    const user = remove.dataset.user; stateFor(user).goals[todayKey()] = goalsFor(user).filter((goal) => goal.id !== remove.dataset.goalRemove); persist(); renderGoals(user); return;
   }
   if (event.target.closest('#theme-toggle')) {
-    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-    applyTheme(next); localStorage.setItem(THEME_KEY, next);
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; applyTheme(next);
+    try { localStorage.setItem(THEME_KEY, next); } catch { /* preferência não persistida */ } return;
   }
-  if (event.target.closest('#reset-data')) {
-    if (window.confirm('Restaurar os tópicos, cartões e metas de exemplo? Seus dados atuais serão substituídos.')) {
-      clearInterval(timerInterval); state = initialState(); activeCardIndex = 0; persist(); render(); paintTimer(); showToast('Dados de exemplo restaurados.');
-    }
+  if (event.target.closest('#logout')) {
+    sessionStorage.removeItem('foco_access_user'); clearInterval(timerInterval); store.timer.running = false; persist();
+    $('#app-shell').hidden = true; $('#login').hidden = false; $('#login-password').value = ''; $('#login-error').textContent = '';
   }
 });
 document.addEventListener('change', (event) => {
-  const statusSelect = event.target.closest('[data-topic-status]');
-  if (statusSelect) {
-    const topic = state.topics.find((item) => item.id === statusSelect.dataset.topicStatus);
-    if (topic && STATUSES.includes(statusSelect.value)) { topic.status = statusSelect.value; persist(); renderProgress(); renderSchedule(); }
+  const status = event.target.closest('[data-topic-status]');
+  if (status) {
+    const user = status.dataset.user; const topic = stateFor(user).topics.find((item) => item.id === status.dataset.topicStatus);
+    if (topic && STATUSES.includes(status.value)) { topic.status = status.value; persist(); renderProfileProgress(user); renderSchedule(user); renderHome(); }
   }
-  const goalToggle = event.target.closest('[data-goal-toggle]');
-  if (goalToggle) {
-    const key = dateISO(new Date());
-    const goal = getTodayGoals().find((item) => item.id === goalToggle.dataset.goalToggle);
-    if (goal) { goal.done = goalToggle.checked; state.goals[key] = getTodayGoals(); persist(); renderGoals(); }
-  }
+  const checkbox = event.target.closest('[data-goal-toggle]');
+  if (checkbox) { const user = checkbox.dataset.user; const goal = goalsFor(user).find((item) => item.id === checkbox.dataset.goalToggle); if (goal) { goal.done = checkbox.checked; persist(); renderGoals(user); } }
 });
-$('#goal-form').addEventListener('submit', (event) => {
-  event.preventDefault(); const input = $('#goal-input');
-  if (!input.value.trim()) return;
-  addGoal(input.value); input.value = ''; input.focus();
+document.addEventListener('submit', (event) => {
+  if (event.target.id === 'login-form') { handleLogin(event); return; }
+  const form = event.target.closest('[data-goal-form]');
+  if (form) { event.preventDefault(); const user = form.dataset.goalForm; const input = $(`#${user}-goal-input`); if (input.value.trim()) { addGoal(user, input.value); input.value = ''; input.focus(); } }
 });
 
-// Inicializa o tema salvo (ou respeita a preferência do sistema na primeira visita).
-try {
-  const savedTheme = localStorage.getItem(THEME_KEY);
-  const preferredTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-  applyTheme(savedTheme || preferredTheme);
-} catch { applyTheme('light'); }
-toastElement = $('#toast');
-render(); paintTimer();
+// Carrega preferência de tema, protege a tela inicial e prepara o estado sem sobrepor painéis.
+try { const storedTheme = localStorage.getItem(THEME_KEY); applyTheme(storedTheme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')); } catch { applyTheme('light'); }
+const existingSession = sessionStorage.getItem('foco_access_user');
+if (USERS.includes(existingSession)) {
+  $('#login').hidden = true; $('#app-shell').hidden = false; renderHome(); paintTimer(); setView('home');
+} else {
+  $('#login').hidden = false; $('#app-shell').hidden = true;
+}
