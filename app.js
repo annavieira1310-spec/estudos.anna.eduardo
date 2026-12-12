@@ -1,10 +1,10 @@
 // Foco — funcionalidades do painel. O estado de cada estudante vive dentro do próprio perfil.
 const USERS = ['Eduardo', 'Anna'];
-const APP_KEY = 'foco-study-profile-v2';
+const APP_KEY = 'foco-study-profile-v3';
 const THEME_KEY = 'foco-study-theme-v1';
 const LEGACY_KEY = 'foco_duo_v1';
-const START_DATE = '2026-12-10';
-const REFERENCE_DATE = '2026-12-10';
+const START_DATE = '2026-12-11';
+const REFERENCE_DATE = '2026-12-11';
 const GRAN_URL = 'https://www.grancursosonline.com.br/aluno/espaco/meus-cursos';
 const STATUS_LABELS = { progress: 'Em andamento', review: 'Revisar', done: 'Concluído' };
 const $ = (selector, root = document) => root.querySelector(selector);
@@ -12,14 +12,73 @@ const makeId = () => globalThis.crypto?.randomUUID?.() ?? `id-${Date.now()}-${Ma
 const dateISO = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 const escapeHTML = (value) => String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 const SAMPLE_TOPICS = [
-  { date: '2026-12-10', subject: 'Português', title: 'Interpretação de textos', status: 'progress' },
-  { date: '2026-12-10', subject: 'Direito Constitucional', title: 'Conceito, estrutura e classificação da Constituição', status: 'progress' },
-  { date: '2026-12-11', subject: 'Direito Constitucional', title: 'Poder constituinte', status: 'progress' },
-  { date: '2026-12-12', subject: 'Português', title: 'Coesão, coerência e tipologia textual', status: 'review' },
-  { date: '2026-12-13', subject: 'Direito Administrativo', title: 'Princípios da Administração Pública', status: 'progress' },
-  { date: '2026-12-14', subject: 'Português', title: 'Revisão e resolução de questões', status: 'progress' },
-  { date: '2026-12-15', subject: 'Direito Constitucional', title: 'Direitos e garantias fundamentais', status: 'progress' },
-  { date: '2026-12-16', subject: 'Direito Administrativo', title: 'Organização administrativa', status: 'progress' },
+  { date: '2026-12-11', subject: 'Língua Portuguesa', title: '1 - Morfologia (Concluído)', status: 'done' },
+  { date: '2026-12-11', subject: 'Língua Portuguesa', title: '2 - Morfologia II', status: 'progress' },
+  { date: '2026-12-11', subject: 'Língua Inglesa', title: '1 - Compreensão e Interpretação de Texto - Reescritura, Compreensão e Interpretação de Texto', status: 'progress' },
+  { date: '2026-12-12', subject: 'Língua Inglesa', title: '1 - Compreensão e Interpretação de Texto - Reescritura, Compreensão e Interpretação de Texto', status: 'progress' },
+  { date: '2026-12-12', subject: 'Língua Inglesa', title: '2 - Certo ou Errado - Compreensão e Interpretação de Texto - Prova Cebraspe', status: 'progress' },
+  { date: '2026-12-12', subject: 'Matemática e Raciocínio Lógico', title: '1 - Lógica Proposicional', status: 'progress' },
+  { date: '2026-12-13', subject: 'Revisão', title: 'Revisão', status: 'progress' },
+  { date: '2026-12-14', subject: 'Matemática e Raciocínio Lógico', title: '2 - Lógica Proposicional II', status: 'progress' },
+  { date: '2026-12-14', subject: 'Atualidades', title: '1 - Conhecimentos sobre o Distrito Federal', status: 'progress' },
+  { date: '2026-12-14', subject: 'Atualidades', title: '2 - Conhecimentos sobre o Distrito Federal', status: 'progress' },
+  { date: '2026-12-15', subject: 'Atualidades', title: '2 - Conhecimentos sobre o Distrito Federal', status: 'progress' },
+  { date: '2026-12-15', subject: 'Legislação Aplicável à Polícia Militar do DF', title: '1 - Introdução', status: 'progress' },
+  { date: '2026-12-15', subject: 'Legislação Aplicável à Polícia Militar do DF', title: '2 - Autonomia', status: 'progress' },
+  { date: '2026-12-15', subject: 'Noções de Direito Constitucional e de Direitos Humanos', title: '1 - Teoria da Constituição - Conceitos e Elementos das Constituições', status: 'progress' },
+  { date: '2026-12-16', subject: 'Noções de Direito Constitucional e de Direitos Humanos', title: '1 - Teoria da Constituição - Conceitos e Elementos das Constituições', status: 'progress' },
+  { date: '2026-12-16', subject: 'Noções de Direito Constitucional e de Direitos Humanos', title: '2 - Teoria da Constituição - Classificações (Tipologias) das Constituições', status: 'progress' },
+  { date: '2026-12-16', subject: 'Noções de Direito Penal', title: '1 - Conceitos Introdutórios - Infração Penal', status: 'progress' },
+  { date: '2026-12-17', subject: 'Noções de Direito Penal', title: '1 - Conceitos Introdutórios - Infração Penal', status: 'progress' },
+  { date: '2026-12-17', subject: 'Noções de Direito Penal', title: '2 - Conceitos Introdutórios - Sujeitos do Crime e Objetos', status: 'progress' },
+  { date: '2026-12-17', subject: 'Noções de Direito Administrativo', title: '1 - Regime Jurídico Administrativo', status: 'progress' },
+  { date: '2026-12-18', subject: 'Noções de Direito Administrativo', title: '1 - Regime Jurídico Administrativo', status: 'progress' },
+  { date: '2026-12-18', subject: 'Noções de Direito Administrativo', title: '2 - Princípios do Direito Administrativo', status: 'progress' },
+  { date: '2026-12-18', subject: 'Noções de Direito Processual Penal', title: '1 - Disposições Preliminares do CPP: Aplicação da Lei Processual Penal no Tempo e no Espaço', status: 'progress' },
+  { date: '2026-12-18', subject: 'Noções de Direito Processual Penal', title: '2 - Disposições Preliminares: Integração e interpretação da Lei Processual Penal. Sistemas', status: 'progress' },
+  { date: '2026-12-19', subject: 'Noções de Direito Processual Penal', title: '2 - Disposições Preliminares: Integração e interpretação da Lei Processual Penal. Sistemas', status: 'progress' },
+  { date: '2026-12-19', subject: 'Noções de Direito Penal Militar', title: '1 - O Direito Penal Militar', status: 'progress' },
+  { date: '2026-12-19', subject: 'Noções de Direito Penal Militar', title: '2 - As Instituições Militares', status: 'progress' },
+  { date: '2026-12-19', subject: 'Noções de Direito Processual Penal Militar', title: '1 - As Corporações Militares', status: 'progress' },
+  { date: '2026-12-20', subject: 'Revisão', title: 'Revisão', status: 'progress' },
+  { date: '2026-12-21', subject: 'Noções de Direito Processual Penal Militar', title: '1 - As Corporações Militares', status: 'progress' },
+  { date: '2026-12-21', subject: 'Noções de Direito Processual Penal Militar', title: '2 - Justiça Militar', status: 'progress' },
+  { date: '2026-12-21', subject: 'Criminologia', title: '1 - Introdução à Criminologia. Conceito, objetos, métodos e finalidades (prevenção e controle). Criminologia e Direito Penal.', status: 'progress' },
+  { date: '2026-12-21', subject: 'Criminologia', title: '2 - Instituições sociais relacionadas ao combate do crime', status: 'progress' },
+  { date: '2026-12-22', subject: 'Criminologia', title: '2 - Instituições sociais relacionadas ao combate do crime', status: 'progress' },
+  { date: '2026-12-22', subject: 'Redação Discursiva', title: '1 - Orientações', status: 'progress' },
+  { date: '2026-12-22', subject: 'Redação Discursiva', title: '2 - Esqueleto e Exemplo de Redação', status: 'progress' },
+  { date: '2026-12-23', subject: 'Redação Discursiva', title: '2 - Esqueleto e Exemplo de Redação', status: 'progress' },
+  { date: '2026-12-23', subject: 'Inteligência Emocional', title: '1 - Os 50 Fundamentos Emocionais do Concurseiro', status: 'progress' },
+  { date: '2026-12-23', subject: 'Inteligência Emocional', title: '2 - Protagonista, Coadjuvante e Antagonista - Quem é Você?', status: 'progress' },
+  { date: '2026-12-23', subject: 'Língua Portuguesa', title: '3 - Morfologia III', status: 'progress' },
+  { date: '2026-12-24', subject: 'Língua Portuguesa', title: '3 - Morfologia III', status: 'progress' },
+  { date: '2026-12-24', subject: 'Língua Portuguesa', title: '4 - Morfologia IV', status: 'progress' },
+  { date: '2026-12-24', subject: 'Língua Inglesa', title: '3 - Compreensão e Interpretação de Texto - Prova Cebraspe - Certo ou Errado II', status: 'progress' },
+  { date: '2026-12-24', subject: 'Língua Inglesa', title: '4 - Compreensão e Interpretação de Texto - Prova Cebraspe - Certo ou Errado III', status: 'progress' },
+  { date: '2026-12-25', subject: 'Língua Inglesa', title: '4 - Compreensão e Interpretação de Texto - Prova Cebraspe - Certo ou Errado III', status: 'progress' },
+  { date: '2026-12-25', subject: 'Matemática e Raciocínio Lógico', title: '3 - Lógica Proposicional III', status: 'progress' },
+  { date: '2026-12-25', subject: 'Matemática e Raciocínio Lógico', title: '4 - Tabela Verdade', status: 'progress' },
+  { date: '2026-12-26', subject: 'Matemática e Raciocínio Lógico', title: '4 - Tabela Verdade', status: 'progress' },
+  { date: '2026-12-26', subject: 'Atualidades', title: '3 - História do DF', status: 'progress' },
+  { date: '2026-12-26', subject: 'Atualidades', title: '4 - História do DF', status: 'progress' },
+  { date: '2026-12-26', subject: 'Legislação Aplicável à Polícia Militar do DF', title: '3 - Valores Fundamentais', status: 'progress' },
+  { date: '2026-12-27', subject: 'Revisão', title: 'Revisão', status: 'progress' },
+  { date: '2026-12-28', subject: 'Legislação Aplicável à Polícia Militar do DF', title: '3 - Valores Fundamentais', status: 'progress' },
+  { date: '2026-12-28', subject: 'Legislação Aplicável à Polícia Militar do DF', title: '4 - Objetivos Prioritários', status: 'progress' },
+  { date: '2026-12-28', subject: 'Noções de Direito Constitucional e de Direitos Humanos', title: '3 - Teoria da Constituição - Classificações (Tipologias) das Constituições II', status: 'progress' },
+  { date: '2026-12-28', subject: 'Noções de Direito Constitucional e de Direitos Humanos', title: '4 - Teoria da Constituição - Estrutura da Constituição', status: 'progress' },
+  { date: '2026-12-29', subject: 'Noções de Direito Constitucional e de Direitos Humanos', title: '4 - Teoria da Constituição - Estrutura da Constituição', status: 'progress' },
+  { date: '2026-12-29', subject: 'Noções de Direito Penal', title: '3 - Princípios do Direito Penal - Legalidade', status: 'progress' },
+  { date: '2026-12-29', subject: 'Noções de Direito Penal', title: '4 - Princípios do Direito Penal II', status: 'progress' },
+  { date: '2026-12-29', subject: 'Noções de Direito Administrativo', title: '3 - Princípios do Direito Administrativo II', status: 'progress' },
+  { date: '2026-12-30', subject: 'Noções de Direito Administrativo', title: '3 - Princípios do Direito Administrativo II', status: 'progress' },
+  { date: '2026-12-30', subject: 'Noções de Direito Administrativo', title: '4 - Princípios do Direito Administrativo III', status: 'progress' },
+  { date: '2026-12-30', subject: 'Noções de Direito Processual Penal', title: '3 - Disposições Preliminares do CPP: Juiz das Garantias', status: 'progress' },
+  { date: '2026-12-31', subject: 'Noções de Direito Processual Penal', title: '3 - Disposições Preliminares do CPP: Juiz das Garantias', status: 'progress' },
+  { date: '2026-12-31', subject: 'Noções de Direito Processual Penal', title: '4 - Disposições Preliminares do CPP: Juiz das Garantias II', status: 'progress' },
+  { date: '2026-12-31', subject: 'Noções de Direito Penal Militar', title: '3 - A Justiça Militar - Justiça Militar da União', status: 'progress' },
+  { date: '2026-12-31', subject: 'Noções de Direito Penal Militar', title: '4 - Justiça Militar Estadual', status: 'progress' },
 ];
 const SAMPLE_CARDS = [
   { question: 'O que significa dizer que uma Constituição é rígida?', answer: 'Que sua alteração exige um processo legislativo mais difícil do que o previsto para as leis ordinárias.' },
