@@ -3,6 +3,7 @@ const USERS = ['Eduardo', 'Anna'];
 const APP_KEY = 'foco-study-profile-v3';
 const THEME_KEY = 'foco-study-theme-v1';
 const LEGACY_KEY = 'foco_duo_v1';
+const SCHEDULE_VERSION = '2026-12-11-monthly';
 const START_DATE = '2026-12-11';
 const REFERENCE_DATE = '2026-12-11';
 const GRAN_URL = 'https://www.grancursosonline.com.br/aluno/espaco/meus-cursos';
@@ -86,9 +87,10 @@ const SAMPLE_CARDS = [
   { question: 'O que orienta o princípio da legalidade na Administração Pública?', answer: 'A Administração só pode agir conforme autorização e limites estabelecidos pela lei.' },
 ];
 function freshProfile() { return { topics: SAMPLE_TOPICS.map((topic) => ({ ...topic, id: makeId() })), cards: SAMPLE_CARDS.map((card, index) => ({ ...card, id: `sample-${index + 1}`, status: 'new' })), goals: {}, questionRecords: [] }; }
-function freshStore() { return { profiles: { Eduardo: freshProfile(), Anna: freshProfile() }, timer: { mode: 'focus', remaining: 1500, running: false } }; }
+function freshStore() { return { scheduleVersion: SCHEDULE_VERSION, profiles: { Eduardo: freshProfile(), Anna: freshProfile() }, timer: { mode: 'focus', remaining: 1500, running: false } }; }
 function normalizeStore(saved) {
   const base = freshStore();
+  if (saved?.scheduleVersion !== SCHEDULE_VERSION) return base;
   for (const user of USERS) {
     const source = saved?.profiles?.[user];
     if (!source) continue;
